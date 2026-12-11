@@ -8,6 +8,10 @@ function auto_draw_checkbox_onchange() {
 
 var drawingActions = [];
 var same_suofang;
+// 弹层打开期间锁住页面滚动(旧实现引用一个从未定义的监听函数, 实际不生效)
+function preventTouchScroll(e) {
+    e.preventDefault();
+}
 function inpt_drawbtn_onClick() {
     return new Promise((resolve, reject) => {
         try {
@@ -22,7 +26,7 @@ function inpt_drawbtn_onClick() {
             document.getElementById("drawpic_overlay").style.display = "flex";
             document.getElementById("body").style.overflow = "hidden";
             document.getElementById("body").style.height = "100%";
-            document.body.addEventListener('touchmove', self.welcomeShowedListener, false);
+            document.body.addEventListener('touchmove', preventTouchScroll, { passive: false });
             start_draw();
 
             resolve("Success");  // 如果执行成功，调用 resolve() 方法
@@ -584,7 +588,7 @@ function drawpic_hidebtn_onClick() {
     restorePointer();
     document.getElementById("body").style.overflow = "";
     document.getElementById("body").style.height = "";
-    document.body.removeEventListener('touchmove', this.welcomeShowedListener, false);
+    document.body.removeEventListener('touchmove', preventTouchScroll);
     document.getElementById("drawpic_overlay").style.display = "none";
 }
 //重置按钮
@@ -600,7 +604,7 @@ function drawpic_yesbtn_onClick() {
 
             document.getElementById("body").style.overflow = "";
             document.getElementById("body").style.height = "";
-            document.body.removeEventListener('touchmove', this.welcomeShowedListener, false);
+            document.body.removeEventListener('touchmove', preventTouchScroll);
             document.getElementById("bg-img").src = canvas.toDataURL();
             document.getElementById("drawpic_overlay").style.display = "none";
 

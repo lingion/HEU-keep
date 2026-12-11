@@ -298,6 +298,7 @@
                                     <option value="['images/bg1_empty2.png', 'images/bg1_empty2.png']">默认</option>
                                 </select>
                                 <button onclick="drawMine()" class="btn-small btn-secondary" title="生成随机路径">随机</button>
+                                <button onclick="inpt_drawbtn_onClick()" class="btn-small" title="手绘自定义路径">手绘</button>
                                 <select onchange="guijiSelect_onChange()" id="guiji_Select_2" class="guijiSelect" style="display:none;">
                                     <option value="['images/bg2_empty.png', 'images/bg2_empty.png']">默认</option>
                                 </select>
@@ -349,6 +350,21 @@
         </div>
     </div>
 
+
+    <!-- 手绘轨迹弹层: draw_personalization.js 配套 -->
+    <div id="drawpic_overlay">
+        <div class="drawpic_popup">
+            <h3>手绘轨迹</h3>
+            <p>在地图上按住拖动绘制路线, 松开落笔完成</p>
+            <div id="drawpic_canvas_wrap"></div>
+            <div class="drawpic_actions">
+                <button onclick="drawpic_hidebtn_onClick()" class="btn-small">取消</button>
+                <button onclick="drawpic_initbtn_onClick()" class="btn-small">重置</button>
+                <button onclick="drawpic_yesbtn_onClick()" class="btn-small btn-secondary">确定</button>
+            </div>
+        </div>
+    </div>
+
     <!-- JS 引用 -->
     <script src="js/invoke/html2canvas.min.js" defer></script>
     <script src="js/invoke/amapHelper.js" defer></script>
@@ -360,7 +376,6 @@
     <script src="js/img_both_inpt_set.js" defer></script>
     <script src="js/draw_personalization.js" defer></script>
     <script src="js/download_img.js" defer></script>
-    <script src="js/localTrackGen.js"></script>
     <script src="js/drawMine.js" defer></script>
     <script src="js/onload.js" defer></script>
     <!-- ✅ 性能优化版：iOS 输入框自适应宽度脚本 -->
