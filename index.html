@@ -359,7 +359,6 @@
     <script src="js/dataURLtoBlob.js" defer></script>
     <script src="js/img_both_inpt_set.js" defer></script>
     <script src="js/draw_personalization.js" defer></script>
-    <!-- 注意：download_img.js 里的函数会被下面的脚本覆盖，这是正常的 -->
     <script src="js/download_img.js" defer></script>
     <script src="js/localTrackGen.js"></script>
     <script src="js/drawMine.js" defer></script>
@@ -476,97 +475,6 @@
                 });
             });
         </script>
-    <!-- 🌟 终极修复：离屏克隆生成器 -->
-    <script>
-        window.addEventListener('load', function() {
-            console.log("Liquid Fix: Off-screen renderer loaded.");
-
-            // 覆盖原有的 Download 函数
-            window.Download = function(fileNameArg) {
-                const targetNode = document.getElementById('new-Img');
-                if (!targetNode) return;
-
-                // 1. 创建幽灵容器 (Ghost Container)
-                // 这个容器位于屏幕外，用于放置我们的克隆体
-                const ghostWrapper = document.createElement('div');
-                ghostWrapper.style.position = 'fixed';
-                ghostWrapper.style.top = '-9999px';
-                ghostWrapper.style.left = '-9999px';
-                ghostWrapper.style.zIndex = '-1000';
-                // 锁定宽度，防止因容器变化导致内容换行
-                ghostWrapper.style.width = targetNode.offsetWidth + 'px';
-                document.body.appendChild(ghostWrapper);
-
-                // 2. 深度克隆节点
-                const clonedNode = targetNode.cloneNode(true);
-
-                // 3. 关键：手动重绘 Canvas 内容
-                // cloneNode 不会复制 canvas 的绘图状态，必须手动把原图画过去
-                const originalCanvases = targetNode.querySelectorAll('canvas');
-                const clonedCanvases = clonedNode.querySelectorAll('canvas');
-                originalCanvases.forEach((orig, index) => {
-                    if (clonedCanvases[index]) {
-                        const destCtx = clonedCanvases[index].getContext('2d');
-                        // 确保尺寸一致
-                        clonedCanvases[index].width = orig.width;
-                        clonedCanvases[index].height = orig.height;
-                        destCtx.drawImage(orig, 0, 0);
-                    }
-                });
-
-                // 4. 净化克隆体样式
-                // 这里移除所有导致 html2canvas 崩溃的特效
-                clonedNode.style.transform = 'none';       // 移除缩放
-                clonedNode.style.boxShadow = 'none';       // 移除阴影
-                clonedNode.style.margin = '0';             // 移除边距
-                clonedNode.style.transition = 'none';      // 移除动画
-                
-                // 确保背景正确 (防止背景透明变黑)
-                if (getComputedStyle(targetNode).backgroundColor === 'rgba(0, 0, 0, 0)') {
-                   // 如果原背景透明，保持透明或设为白色，视需求而定
-                }
-
-                ghostWrapper.appendChild(clonedNode);
-
-                // 5. 确定文件名
-                let fileName = "HEU_Run_" + new Date().toISOString().slice(0,10) + ".png";
-                // 兼容原代码传入的 Download1 函数或字符串
-                if (typeof fileNameArg === 'function') {
-                    try { fileName = fileNameArg(); } catch (e) {}
-                } else if (typeof fileNameArg === 'string') {
-                    fileName = fileNameArg;
-                }
-                // 确保后缀名
-                if (!fileName.endsWith('.png')) fileName += '.png';
-
-                // 6. 调用 html2canvas
-                // 因为克隆体没有特效，这里渲染会非常快且准确
-                html2canvas(clonedNode, {
-                    scale: 2,          // 2倍高清
-                    useCORS: true,     // 跨域支持
-                    backgroundColor: null, // 保持透明背景
-                    logging: false
-                }).then(canvas => {
-                    // 7. 触发下载
-                    const link = document.createElement('a');
-                    link.href = canvas.toDataURL('image/png');
-                    link.download = fileName;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    
-                    // 8. 清理
-                    document.body.removeChild(ghostWrapper);
-                    console.log("Download success.");
-                }).catch(err => {
-                    console.error("生成失败:", err);
-                    alert("生成失败，请检查网络或图片跨域设置");
-                    if (document.body.contains(ghostWrapper)) {
-                        document.body.removeChild(ghostWrapper);
-                    }
-                });
-            };
-        });
-    </script>
+    
 </body>
 </html>

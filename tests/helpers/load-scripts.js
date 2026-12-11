@@ -7,18 +7,15 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..', '..');
 
 function loadScripts(files, sandboxExtras = {}) {
-    const sandbox = {
+    // 用真实 vm 全局(自带 Math/Date/JSON/parseInt/parseFloat 等标准内建),
+    // 只补 node 侧宿主对象; 沙箱内脚本语义与浏览器全局脚本一致
+    const context = vm.createContext({
         console,
-        Math,
-        Date,
         setTimeout: () => 0,
         clearTimeout: () => {},
         ...sandboxExtras,
-    };
-    // window 指向全局对象自身, 模拟浏览器 window === globalThis
-    sandbox.window = sandbox;
-    sandbox.self = sandbox;
-    const context = vm.createContext(sandbox);
+    });
+    vm.runInContext('window = globalThis; self = globalThis;', context);
     for (const file of files) {
         const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
         vm.runInContext(code, context, { filename: file });
