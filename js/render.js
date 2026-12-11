@@ -6,10 +6,11 @@ function render() {
     let speeds_int = Math.floor(speeds);
     let speeds_dec = Math.round((speeds - speeds_int) * 100);
     let times = (speeds_dec / 60 + speeds_int) * miles;
-    let timeInc = Math.trunc(times);
-    let cost_hour = Math.floor(timeInc / 60);
-    let cost_min = timeInc % 60;
-    let cost_sec = Math.round((times - timeInc) * 60);
+    // 先把总用时四舍五入到整秒再拆时分秒, 避免秒位单独 round 出 60(如 00:02:60)
+    let totalSec = Math.round(times * 60);
+    let cost_hour = Math.floor(totalSec / 3600);
+    let cost_min = Math.floor(totalSec / 60) % 60;
+    let cost_sec = totalSec % 60;
     let calorie = Math.round(69 * miles * 1.036);
     document.getElementById("mile").innerHTML = String(miles_int) + "." + String(addZero(miles_dec));
     document.getElementById("date").innerHTML = String(date_year) + "/" + addZero(date_month) + "/" + addZero(date_day);
