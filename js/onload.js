@@ -182,17 +182,11 @@ window.onload = async function () {
     }
 
     // --- 5. 自动绘制轨迹 ---
-    let url = 'https://tool.joytion.cn/generate-track';
+    // drawMine 已完全本地生成(generateLocalTrackData), 不再依赖已废弃的
+    // tool.joytion.cn 远程接口; 旧实现先 fetch 远程成功才绘制, 接口挂掉时
+    // 自动绘制静默失效
     if (auto_change) {
-        fetch(url)
-            .then(response => {
-                if (!response.ok) throw new Error('Cannot Fetch');
-                return response.json();
-            })
-            .then(data => {
-                drawMine(url);
-            })
-            .catch(error => console.log('Json_Get_Error:', error));
+        drawMine();
     }
 
     setTimeout(render, 500);
