@@ -43,7 +43,7 @@ window.onload = async function () {
     document.getElementById("auto_draw_checkbox").checked = auto_change;
 
     // --- 2. 恢复 IndexedDB 数据 ---
-    document.addEventListener('dbReady', async function () {
+    async function restoreFromDB() {
         retrieveData("user_info", function (err, data) {
             if (data) {
                 username = data.username || username;
@@ -54,12 +54,13 @@ window.onload = async function () {
                 speed_max = data.speed_max || 5.2;
                 default_bgSRC = data.default_bgSRC || default_bgSRC;
                 display_guijiSelect_id = data.display_guijiSelect_id || display_guijiSelect_id;
-                bs = data.bs;
+                // 布尔开关: 旧版本数据可能缺字段, 缺失时保留默认值而不是置 undefined
+                bs = (typeof data.bs === 'boolean') ? data.bs : bs;
                 bs_prob = data.bs_prob || bs_prob;
                 bs_range_min = data.bs_range_min || bs_range_min;
                 bs_range_max = data.bs_range_max || bs_range_max;
                 savePic_width = data.savePic_width || savePic_width;
-                auto_change = data.auto_change;
+                auto_change = (typeof data.auto_change === 'boolean') ? data.auto_change : auto_change;
 
                 document.getElementById("inpt_username").value = username;
                 document.getElementById("inpt_keep_title").value = keep_title;
@@ -125,14 +126,21 @@ window.onload = async function () {
                 setbgImg(data.bgimg_data);
             }
         });
-    });
+    }
+    document.addEventListener('dbReady', restoreFromDB);
 
     // --- 3. 执行常规初始化 ---
     initInputData();
     init_portrait();
     default_bgImgSelect_onChange();
     inpt_colorchange_checkbox_onchange();
-    dbReady();
+    // indexedDB 打开成功可能早于本处理器注册监听(缓存页面/快速设备),
+    // 事件先于监听发生时上面的 listener 永远等不到; db 已就绪则直接恢复
+    if (typeof db !== 'undefined' && db) {
+        restoreFromDB();
+    } else {
+        dbReady();
+    }
 
     // --- 4. 天气获取模块 ---
     console.log("开始获取哈工程天气...");
