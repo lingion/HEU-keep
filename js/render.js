@@ -3,9 +3,12 @@
 function render() {
     let miles_int = Math.floor(miles);
     let miles_dec = Math.round((miles - miles_int) * 100);
-    let speeds_int = Math.floor(speeds);
-    let speeds_dec = Math.round((speeds - speeds_int) * 100);
-    let times = (speeds_dec / 60 + speeds_int) * miles;
+    // 配速按 分.秒 六十进制解析; 用户手输可能带小数秒(如 2.597 = 2分59.7秒),
+    // 秒位单独 round 会显示 60(如 02'60"), 先归一到整秒再拆分, 进位天然正确
+    let pace_total_sec = Math.round(Math.floor(speeds) * 60 + (speeds - Math.floor(speeds)) * 100);
+    let speeds_int = Math.floor(pace_total_sec / 60);
+    let speeds_dec = pace_total_sec % 60;
+    let times = (pace_total_sec / 60) * miles;
     // 先把总用时四舍五入到整秒再拆时分秒, 避免秒位单独 round 出 60(如 00:02:60)
     let totalSec = Math.round(times * 60);
     let cost_hour = Math.floor(totalSec / 3600);
