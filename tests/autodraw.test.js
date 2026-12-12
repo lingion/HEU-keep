@@ -49,10 +49,21 @@ test('auto_change=true 且远程接口不可达时, 启动仍应本地生成轨�
 });
 
 test('自动绘制尊重 auto_change 开关(DB 恢复为 false 时不得自动绘制)', async () => {
-    const { ctx, drawMineCalls } = makeOnloadEnv();
-    // 模拟 indexedDB 恢复链路: dbReady 事件回调把 auto_change 置为 false
-    // (onload 第 3 步会同步调用 dbReady, 早于天气 fetch 的 await)
-    ctx.dbReady = () => { ctx.auto_change = false; };
+    const { ctx, els, drawMineCalls } = makeOnloadEnv();
+    // 真实时序: indexedDB open 成功早于 onload, db 已就绪;
+    // onload 检测到 db 存在直接恢复, retrieveData 把 auto_change 置 false
+    const vm = require('node:vm');
+    vm.runInContext('var db = { fake: true };', ctx);
+    // 恢复链路会按 display_guijiSelect_id 取样式下拉的 JSON value, 补齐真实字段
+    els['guiji_Select_1'] = makeEl({ value: '["a.png","b.png"]' });
+    ctx.retrieveData = (key, cb) => {
+        if (key === 'user_info') cb(null, {
+            auto_change: false,
+            default_bgSRC: ['a.png', 'b.png'],
+            display_guijiSelect_id: 'guiji_Select_1',
+        });
+        else cb(null, undefined);
+    };
     await ctx.window.onload();
     await new Promise((r) => setImmediate(r));
     assert.equal(drawMineCalls.length, 0, 'auto_change=false 时不得自动绘制');
