@@ -89,10 +89,23 @@ function portrait_inpt() {
 function init_bgimg() {
     setbgImg(default_bgSRC[0]);
     use_default_bg = true;
+    // 清除旧上传缓存: drawMine 优先读 tmp_bgimg_osrc,
+    // 不清会把随机轨迹继续画在旧上传图上; 保存配置也会存回旧图
+    tmp_bgimg_osrc = null;
+    if (bgSRC) {
+        URL.revokeObjectURL(bgSRC);
+        bgSRC = "";
+    }
 }
 //恢复默认头像
 function init_portrait() {
-    document.getElementById("portrait").style.height = ptHeight;
-    document.getElementById("portrait").style.width = ptHeight;
+    document.getElementById("portrait").style.height = ptHeight + "px";
+    document.getElementById("portrait").style.width = ptWidth + "px";
     document.getElementById("portrait").src = default_portrait_scr;
+    // 清除旧上传缓存: 否则"保存配置"会把已恢复默认的旧头像重新存入 IndexedDB
+    tmp_portrait_src = null;
+    if (ptSRC) {
+        URL.revokeObjectURL(ptSRC);
+        ptSRC = "";
+    }
 }

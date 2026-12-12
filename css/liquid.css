@@ -315,3 +315,42 @@ input[type="checkbox"]:checked::after { transform: translateX(18px); }
 .time-inp, .year-inp, .date-inp, .mini-input, #inpt_temperature, #inpt_humidity { padding: 0 2px !important; min-width: 25px !important; text-align: center !important; width: auto; }
 .year-inp { min-width: 40px !important; }
 #inpt_miles, #inpt_speeds, #inpt_savePic_width, .mile2-inp, .range-input { text-align: center !important; padding: 0 5px !important; }
+
+/* --- 手绘轨迹弹层 (draw_personalization.js 配套, 默认隐藏) --- */
+#drawpic_overlay {
+    position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 1000;
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+.drawpic_popup {
+    background: var(--panel-bg, #fff);
+    color: var(--text-main, #111);
+    padding: 20px;
+    border-radius: var(--radius-elem, 14px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    text-align: center;
+    max-height: 92vh;
+    overflow: auto;
+}
+.drawpic_popup h3 { margin: 0 0 6px; font-size: 16px; }
+.drawpic_popup p { margin: 0 0 10px; font-size: 12px; opacity: 0.7; }
+#drawpic_canvas_wrap {
+    background-color: #fff;
+    position: relative;
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 8px;
+    display: flex;
+    overflow: hidden;
+    justify-content: center;
+    align-items: center;
+    margin: 10px auto;
+    width: fit-content;
+    max-width: 90vw;
+}
+#drawpic_canvas { touch-action: none; display: block; cursor: crosshair; }
+.drawpic_actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }

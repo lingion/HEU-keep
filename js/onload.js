@@ -1,28 +1,5 @@
 // js/onload.js
-
-// --- 核心优化：配速随机生成器 (防止出现 4.99) ---
-function getRandomPace(min, max) {
-    // 1. 解析最小配速 (例如 4.3 -> 4分30秒 -> 270秒)
-    let min_m = Math.floor(min);
-    let min_s = Math.round((min - min_m) * 100); // 处理浮点精度
-    let min_total_sec = min_m * 60 + min_s;
-
-    // 2. 解析最大配速
-    let max_m = Math.floor(max);
-    let max_s = Math.round((max - max_m) * 100);
-    let max_total_sec = max_m * 60 + max_s;
-
-    // 3. 在总秒数范围内随机
-    let rand_total_sec = Math.floor(min_total_sec + Math.random() * (max_total_sec - min_total_sec));
-
-    // 4. 转回 分.秒 格式
-    let res_m = Math.floor(rand_total_sec / 60);
-    let res_s = rand_total_sec % 60;
-
-    // 5. 格式化字符串 (保证是 4.05 而不是 4.5)
-    let s_str = res_s < 10 ? "0" + res_s : String(res_s);
-    return res_m + "." + s_str;
-}
+// 配速随机生成器 getRandomPace 定义在 js/init.js (先于本文件加载, 供 set_km_and_speed 与本文件共用)
 
 window.onload = async function () {
     // --- 1. 基础变量初始化 ---
@@ -66,7 +43,7 @@ window.onload = async function () {
     document.getElementById("auto_draw_checkbox").checked = auto_change;
 
     // --- 2. 恢复 IndexedDB 数据 ---
-    document.addEventListener('dbReady', async function () {
+    async function restoreFromDB() {
         retrieveData("user_info", function (err, data) {
             if (data) {
                 username = data.username || username;
@@ -77,12 +54,13 @@ window.onload = async function () {
                 speed_max = data.speed_max || 5.2;
                 default_bgSRC = data.default_bgSRC || default_bgSRC;
                 display_guijiSelect_id = data.display_guijiSelect_id || display_guijiSelect_id;
-                bs = data.bs;
+                // 布尔开关: 旧版本数据可能缺字段, 缺失时保留默认值而不是置 undefined
+                bs = (typeof data.bs === 'boolean') ? data.bs : bs;
                 bs_prob = data.bs_prob || bs_prob;
                 bs_range_min = data.bs_range_min || bs_range_min;
                 bs_range_max = data.bs_range_max || bs_range_max;
                 savePic_width = data.savePic_width || savePic_width;
-                auto_change = data.auto_change;
+                auto_change = (typeof data.auto_change === 'boolean') ? data.auto_change : auto_change;
 
                 document.getElementById("inpt_username").value = username;
                 document.getElementById("inpt_keep_title").value = keep_title;
@@ -148,14 +126,21 @@ window.onload = async function () {
                 setbgImg(data.bgimg_data);
             }
         });
-    });
+    }
+    document.addEventListener('dbReady', restoreFromDB);
 
     // --- 3. 执行常规初始化 ---
     initInputData();
     init_portrait();
     default_bgImgSelect_onChange();
     inpt_colorchange_checkbox_onchange();
-    dbReady();
+    // indexedDB 打开成功可能早于本处理器注册监听(缓存页面/快速设备),
+    // 事件先于监听发生时上面的 listener 永远等不到; db 已就绪则直接恢复
+    if (typeof db !== 'undefined' && db) {
+        restoreFromDB();
+    } else {
+        dbReady();
+    }
 
     // --- 4. 天气获取模块 ---
     console.log("开始获取哈工程天气...");
@@ -205,17 +190,11 @@ window.onload = async function () {
     }
 
     // --- 5. 自动绘制轨迹 ---
-    let url = 'https://tool.joytion.cn/generate-track';
+    // drawMine 已完全本地生成(generateLocalTrackData), 不再依赖已废弃的
+    // tool.joytion.cn 远程接口; 旧实现先 fetch 远程成功才绘制, 接口挂掉时
+    // 自动绘制静默失效
     if (auto_change) {
-        fetch(url)
-            .then(response => {
-                if (!response.ok) throw new Error('Cannot Fetch');
-                return response.json();
-            })
-            .then(data => {
-                drawMine(url);
-            })
-            .catch(error => console.log('Json_Get_Error:', error));
+        drawMine();
     }
 
     setTimeout(render, 500);

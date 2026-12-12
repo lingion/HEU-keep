@@ -194,12 +194,16 @@ function drawDataHighFidelity(ctx, canvasWidth, canvasHeight, data) {
         const LINE_WIDTH = 8 * scale; 
 
         let is_bs = false;
-        let bs_prob = 0.15; 
-        let bs_pres_color = [38, 201, 154]; 
+        // 尊重用户设置: 页面全局 bs(变色开关)/bs_prob(概率)/bs_range_min/max(渐变长度)
+        // 旧实现硬编码 0.15 与 10-30, 用户关闭变色或调概率对生成轨迹完全无效
+        const useBs = (typeof bs !== 'undefined') ? !!bs : true;
+        const bsProb = (typeof bs_prob !== 'undefined' && isFinite(bs_prob)) ? Number(bs_prob) : 0.15;
+        const bsRangeMin = (typeof bs_range_min !== 'undefined' && isFinite(bs_range_min)) ? Number(bs_range_min) : 10;
+        const bsRangeMax = (typeof bs_range_max !== 'undefined' && isFinite(bs_range_max)) ? Number(bs_range_max) : 30;
+        let bs_pres_color = [38, 201, 154];
         let bs_pres_x = 0, bs_pres_y = 0;
         let bs_now = 0, bs_range = 0;
         let bs_max = [];
-        const bs_range_min = 10, bs_range_max = 30;
 
         let processedCoords = []; 
         let draw_start_x = 0, draw_start_y = 0;
@@ -234,12 +238,12 @@ function drawDataHighFidelity(ctx, canvasWidth, canvasHeight, data) {
                         ctx.strokeStyle = gradient; ctx.stroke();
                         bs_pres_color = [38, 201, 154];
                     }
-                    if (!is_bs && Math.random() < bs_prob && index < data.length - 5) { 
+                    if (useBs && !is_bs && Math.random() < bsProb && index < data.length - 5) {
                         is_bs = true;
                         let rg = 2 * Math.random() - 1;
                         if (rg > 0) bs_max = [Math.floor(193 * Math.pow(Math.abs(rg), 0.5)), Math.floor(-110 * Math.pow(Math.abs(rg), 0.5)), Math.floor(-66 * Math.pow(Math.abs(rg), 0.5))];
                         else bs_max = [Math.floor(27 * Math.pow(Math.abs(rg), 0.5)), Math.floor(16 * Math.pow(Math.abs(rg), 0.5)), Math.floor(94 * Math.pow(Math.abs(rg), 0.5))];
-                        bs_range = bs_range_min + Math.floor((bs_range_max - bs_range_min) * Math.random());
+                        bs_range = bsRangeMin + Math.floor((bsRangeMax - bsRangeMin) * Math.random());
                         bs_now = 0;
                     }
                     if (is_bs) {

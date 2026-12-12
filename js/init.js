@@ -67,6 +67,31 @@ function setData() {
     render();
 }
 
+// 配速随机生成器: 分.秒 是六十进制, 必须换算成总秒数再随机,
+// 否则线性随机会生成 4.75 这类"75秒"的非法配速(渲染成 4'75")
+function getRandomPace(min, max) {
+    // 1. 解析最小配速 (例如 4.3 -> 4分30秒 -> 270秒)
+    let min_m = Math.floor(min);
+    let min_s = Math.round((min - min_m) * 100); // 处理浮点精度
+    let min_total_sec = min_m * 60 + min_s;
+
+    // 2. 解析最大配速
+    let max_m = Math.floor(max);
+    let max_s = Math.round((max - max_m) * 100);
+    let max_total_sec = max_m * 60 + max_s;
+
+    // 3. 在总秒数范围内随机
+    let rand_total_sec = Math.floor(min_total_sec + Math.random() * (max_total_sec - min_total_sec));
+
+    // 4. 转回 分.秒 格式
+    let res_m = Math.floor(rand_total_sec / 60);
+    let res_s = rand_total_sec % 60;
+
+    // 5. 格式化字符串 (保证是 4.05 而不是 4.5)
+    let s_str = res_s < 10 ? "0" + res_s : String(res_s);
+    return res_m + "." + s_str;
+}
+
 function set_km_and_speed() {
     km_min = document.getElementById('min_miles').value;
     km_max = document.getElementById('max_miles').value;
@@ -77,7 +102,7 @@ function set_km_and_speed() {
     km_max = parseFloat(km_max);
     km_min = parseFloat(km_min);
     miles = Math.floor((km_min + Math.random() * (km_max - km_min)) * 100) / 100;
-    speeds = Math.floor((speed_min + Math.random() * (speed_max - speed_min)) * 100) / 100;
+    speeds = getRandomPace(speed_min, speed_max);
 
     document.getElementById("inpt_miles").value = miles;
     document.getElementById("inpt_speeds").value = speeds;
