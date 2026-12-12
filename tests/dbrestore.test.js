@@ -62,6 +62,9 @@ const SAVED_FALSE = {
 test('DB 恢复: 保存的 bs=false / auto_change=false 重启后不被复活', async () => {
     const { ctx, els } = makeEnv({ savedUserInfo: SAVED_FALSE });
     await ctx.window.onload();
+    // 真实时序: indexedDB open 晚于 onload 完成, onsuccess 赋值 db 后派发 dbReady
+    vm.runInContext('var db = { fake: true };', ctx);
+    ctx.dbReady();
     await new Promise((r) => setImmediate(r));
     assert.equal(ctx.bs, false, '用户关闭的变色开关被 || 或裸赋值复活');
     assert.equal(ctx.auto_change, false, '用户关闭的自动绘制开关被复活');
@@ -77,6 +80,30 @@ test('DB 恢复: 旧库无 bs/auto_change 字段时回退默认 true(兼容旧�
     await new Promise((r) => setImmediate(r));
     assert.equal(ctx.bs, true);
     assert.equal(ctx.auto_change, true);
+});
+
+test('DB 恢复: 冷启动 db 未就绪时 onload 不得提前触发恢复(避免 undefined.transaction)', async () => {
+    const { ctx, els } = makeEnv({ savedUserInfo: SAVED_FALSE });
+    const calls = [];
+    // 贴近真实 retrieveData 语义: db 未打开时取 transaction 会抛 TypeError
+    // (真实浏览器冷加载在 async restoreFromDB 内抛出, 成为 unhandled rejection)
+    ctx.retrieveData = (key, cb) => {
+        calls.push(key);
+        if (!ctx.db) throw new TypeError("Cannot read properties of undefined (reading 'transaction')");
+        if (key === 'user_info') cb(null, SAVED_FALSE);
+        else cb(null, undefined);
+    };
+    // 冷启动: indexedDB.open 尚未回调, 全局 db 为 undefined
+    await ctx.window.onload();
+    await new Promise((r) => setImmediate(r));
+    assert.equal(calls.length, 0, 'db 未就绪时 onload 提前派发了 dbReady, retrieveData 在 undefined db 上执行');
+    // 模拟 indexedDB request.onsuccess: db 赋值后由 indexedDB.js 派发 dbReady
+    vm.runInContext('var db = { fake: true };', ctx);
+    ctx.dbReady();
+    await new Promise((r) => setImmediate(r));
+    assert.equal(ctx.username, '老用户', 'db 就绪事件到达后恢复必须执行');
+    assert.equal(ctx.bs, false);
+    assert.equal(ctx.auto_change, false);
 });
 
 test('DB 恢复: dbReady 事件早于监听注册时, 恢复仍必须执行(不得丢失)', async () => {

@@ -135,11 +135,12 @@ window.onload = async function () {
     default_bgImgSelect_onChange();
     inpt_colorchange_checkbox_onchange();
     // indexedDB 打开成功可能早于本处理器注册监听(缓存页面/快速设备),
-    // 事件先于监听发生时上面的 listener 永远等不到; db 已就绪则直接恢复
+    // 事件先于监听发生时上面的 listener 永远等不到; db 已就绪则直接恢复。
+    // db 未就绪时不能主动派发 dbReady: 监听器刚注册, 事件会立刻打到
+    // restoreFromDB, retrieveData 在 undefined db 上取 transaction 抛
+    // TypeError(unhandled rejection); 等 indexedDB.js 的 onsuccess 派发即可
     if (typeof db !== 'undefined' && db) {
         restoreFromDB();
-    } else {
-        dbReady();
     }
 
     // --- 4. 天气获取模块 ---
